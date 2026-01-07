@@ -30,7 +30,8 @@ final class ImageConverter {
     static func convert(
         fileURL: URL,
         to format: OutputFormat,
-        quality: Double
+        quality: Double,
+        outputFolder: URL
     ) throws -> URL {
         guard let source = CGImageSourceCreateWithURL(fileURL as CFURL, nil) else {
             throw ConversionError.failedToCreateSource
@@ -40,7 +41,7 @@ final class ImageConverter {
             throw ConversionError.failedToCreateImage
         }
 
-        let outputURL = generateOutputURL(for: fileURL, format: format)
+        let outputURL = generateOutputURL(for: fileURL, format: format, in: outputFolder)
 
         let utType: CFString
         switch format {
@@ -83,16 +84,15 @@ final class ImageConverter {
         return outputURL
     }
 
-    private static func generateOutputURL(for inputURL: URL, format: OutputFormat) -> URL {
-        let directory = inputURL.deletingLastPathComponent()
+    private static func generateOutputURL(for inputURL: URL, format: OutputFormat, in outputFolder: URL) -> URL {
         let baseName = inputURL.deletingPathExtension().lastPathComponent
         let newExtension = format.fileExtension
 
-        var outputURL = directory.appendingPathComponent("\(baseName).\(newExtension)")
+        var outputURL = outputFolder.appendingPathComponent("\(baseName).\(newExtension)")
         var counter = 1
 
         while FileManager.default.fileExists(atPath: outputURL.path) {
-            outputURL = directory.appendingPathComponent("\(baseName)_\(counter).\(newExtension)")
+            outputURL = outputFolder.appendingPathComponent("\(baseName)_\(counter).\(newExtension)")
             counter += 1
         }
 

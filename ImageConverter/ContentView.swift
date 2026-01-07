@@ -2,8 +2,10 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var droppedFiles: [URL] = []
+    @State private var outputFolder: URL?
     @State private var selectedFormat: OutputFormat = .jpeg
-    @State private var quality: Double = 0.8
+    @State private var quality: Double = 1.0
+    @State private var savedJpegQuality: Double = 1.0
     @State private var isConverting = false
     @State private var results: [ConversionResult] = []
     @State private var showResults = false
@@ -15,6 +17,8 @@ struct ContentView: View {
             if !droppedFiles.isEmpty {
                 fileListSection
             }
+
+            outputFolderSection
 
             settingsSection
 
@@ -67,6 +71,45 @@ struct ContentView: View {
         .cornerRadius(8)
     }
 
+    private var outputFolderSection: some View {
+        HStack {
+            Text("Save to")
+                .frame(width: 100, alignment: .leading)
+
+            if let folder = outputFolder {
+                Text(folder.lastPathComponent)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundColor(.primary)
+            } else {
+                Text("Select folder...")
+                    .foregroundColor(.secondary)
+            }
+
+            Spacer()
+
+            Button("Choose...") {
+                selectOutputFolder()
+            }
+        }
+        .padding()
+        .background(Color(nsColor: .controlBackgroundColor))
+        .cornerRadius(8)
+    }
+
+    private func selectOutputFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.message = "Select folder to save converted images"
+        panel.prompt = "Select"
+
+        if panel.runModal() == .OK {
+            outputFolder = panel.url
+        }
+    }
+
     private var settingsSection: some View {
         VStack(spacing: 16) {
             HStack {
@@ -95,16 +138,23 @@ struct ContentView: View {
                     .frame(width: 45, alignment: .trailing)
                     .foregroundColor(selectedFormat.supportsQuality ? .primary : .secondary)
             }
-
-            if !selectedFormat.supportsQuality {
-                Text("PNG uses lossless compression (quality setting ignored)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
         }
         .padding()
         .background(Color(nsColor: .controlBackgroundColor))
         .cornerRadius(8)
+        .onChange(of: selectedFormat) { newFormat in
+            if newFormat.supportsQuality {
+                quality = savedJpegQuality
+            } else {
+                savedJpegQuality = quality
+                quality = 1.0
+            }
+        }
+        .onChange(of: quality) { newQuality in
+            if selectedFormat.supportsQuality {
+                savedJpegQuality = newQuality
+            }
+        }
     }
 
     private var convertButton: some View {
@@ -121,7 +171,7 @@ struct ContentView: View {
             .padding(.vertical, 8)
         }
         .buttonStyle(.borderedProminent)
-        .disabled(droppedFiles.isEmpty || isConverting)
+        .disabled(droppedFiles.isEmpty || outputFolder == nil || isConverting)
     }
 
     private var resultsSection: some View {
@@ -173,6 +223,8 @@ struct ContentView: View {
     }
 
     private func convertFiles() {
+        guard let outputFolder = outputFolder else { return }
+
         isConverting = true
         results.removeAll()
         showResults = false
@@ -185,7 +237,8 @@ struct ContentView: View {
                     let outputURL = try ImageConverter.convert(
                         fileURL: fileURL,
                         to: selectedFormat,
-                        quality: quality
+                        quality: quality,
+                        outputFolder: outputFolder
                     )
                     conversionResults.append(ConversionResult(
                         sourceURL: fileURL,
