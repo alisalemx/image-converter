@@ -25,3 +25,6 @@ Pods/
 
 # Thumbnails
 Thumbs.db
+
+# Agent config
+.claude/
