@@ -1,5 +1,7 @@
 # AGENTS.md — ImageConverter
 
+**Visibility:** the GitHub repo `alisalemx/image-converter` is public, so anyone can read its files, commit messages, and history.
+
 Compact guide for agents working in this repo.
 
 ## Project
